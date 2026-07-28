@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ game.title }} - PlayHub</title>
+<style>
+    :root {
+        --bg-dark: #0f1117;
+        --bg-card: #1a1d29;
+        --accent: #8b5cf6;
+        --accent-2: #06d6a0;
+        --text-main: #f1f1f6;
+        --text-muted: #9598ac;
+        --danger: #ef4444;
+        --success: #22c55e;
+        --star: #fbbf24;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background: var(--bg-dark); color: var(--text-main); font-family:'Segoe UI',Tahoma,Verdana,sans-serif; }
+    a { text-decoration:none; color:inherit; }
+
+    header {
+        display:flex; align-items:center; justify-content:space-between;
+        padding: 14px 32px; border-bottom: 1px solid #2a2e40;
+        flex-wrap:wrap; gap:10px;
+    }
+    .logo { font-size:22px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .back-btn { padding:8px 16px; border-radius:8px; background:#22263a; font-size:14px; font-weight:600; }
+    .user-chip { display:flex; align-items:center; gap:8px; padding:6px 14px 6px 6px; background:#22263a; border-radius:30px; }
+    .user-chip img { width:28px; height:28px; border-radius:50%; }
+
+    .layout {
+        display:grid;
+        grid-template-columns: 1fr 320px;
+        gap: 24px;
+        padding: 28px 32px 60px;
+        max-width: 1300px;
+        margin: 0 auto;
+    }
+    @media (max-width: 950px) { .layout { grid-template-columns: 1fr; } }
+
+    .game-panel { display:flex; flex-direction:column; gap:16px; }
+    .title-row { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; }
+    .title-row h1 { font-size: 26px; }
+    .cat-badge {
+        display:inline-block; margin-top:6px;
+        font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+        color: var(--accent-2); background: rgba(6,214,160,.12); padding:3px 10px; border-radius:20px;
+    }
+    .desc { color: var(--text-muted); font-size:14px; line-height:1.5; max-width: 600px; }
+
+    .stage {
+        background: var(--bg-card);
+        border: 1px solid #23273a;
+        border-radius: 16px;
+        padding: 18px;
+        display:flex; flex-direction:column; align-items:center; gap:14px;
+    }
+    #gameCanvas { background:#05060a; border-radius:10px; max-width:100%; touch-action:none; }
+    iframe.game-iframe { width:100%; height:520px; border:none; border-radius:10px; background:#000; }
+
+    .hud {
+        display:flex; align-items:center; justify-content:space-between;
+        width:100%; flex-wrap:wrap; gap:10px;
+    }
+    .hud-stat {
+        background:#22263a; padding:8px 16px; border-radius:10px; font-size:14px;
+        display:flex; gap:8px; align-items:center;
+    }
+    .hud-stat b { color: var(--accent-2); font-size:16px; }
+
+    .controls-row { display:flex; gap:12px; flex-wrap:wrap; }
+    .btn {
+        padding: 10px 20px; border-radius:8px; font-weight:700; font-size:14px;
+        border:none; cursor:pointer; transition: transform .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--accent); color:#fff; }
+    .btn-outline { background: transparent; color: var(--text-main); border:1px solid #3a3f57; }
+    .hint { color: var(--text-muted); font-size:12px; text-align:center; }
+
+    .overlay-msg {
+        position:absolute; background:rgba(10,11,18,.85); color:#fff;
+        padding: 18px 26px; border-radius:12px; text-align:center; font-weight:700;
+        display:none; z-index:5;
+    }
+    .stage { position: relative; }
+
+    /* SIDEBAR */
+    .sidebar { display:flex; flex-direction:column; gap:20px; }
+    .box { background: var(--bg-card); border:1px solid #23273a; border-radius:14px; padding:18px; }
+    .box h3 { font-size:15px; margin-bottom:12px; }
+    .rank-item { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #23273a; font-size:14px; }
+    .rank-item:last-child { border-bottom:none; }
+    .rank-pos { color: var(--accent-2); font-weight:700; margin-right:8px; }
+    .rank-score { color: var(--accent); font-weight:700; }
+    .empty { color: var(--text-muted); font-size:13px; }
+
+    .stars { display:flex; gap:4px; font-size:18px; }
+    .star-input { cursor:pointer; color:#3a3f57; }
+    .star-input.active, .star-filled { color: var(--star); }
+    textarea.review-input {
+        width:100%; resize:vertical; min-height:70px; margin-top:10px;
+        background:#0f1117; border:1px solid #2a2e40; border-radius:8px; padding:10px;
+        color:var(--text-main); font-family:inherit; font-size:13px;
+    }
+    .review-item { padding: 10px 0; border-bottom:1px solid #23273a; }
+    .review-item:last-child { border-bottom:none; }
+    .review-item .rname { font-weight:700; font-size:13px; }
+    .review-item .rstars { color: var(--star); font-size:12px; }
+    .review-item .rtext { color: var(--text-muted); font-size:13px; margin-top:4px; }
+
+    .flash-wrap { position: fixed; top: 20px; right: 24px; z-index: 100; display:flex; flex-direction:column; gap:10px; }
+    .flash { padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight:600; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.3); }
+    .flash.success { background: var(--success); }
+    .flash.error { background: var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="flash-wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+</div>
+
+<header>
+    <div class="logo">🎮 PlayHub</div>
+    <a href="{{ url_for('index') }}" class="back-btn">← Voltar para os jogos</a>
+    {% if current_user %}
+        <a href="{{ url_for('profile') }}" class="user-chip">
+            <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=8b5cf6&color=fff" alt="avatar">
+            {{ current_user.username }}
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="back-btn">Entrar para salvar sua pontuação</a>
+    {% endif %}
+</header>
+
+<div class="layout">
+    <div class="game-panel">
+        <div class="title-row">
+            <div>
+                <h1>{{ game.title }}</h1>
+                <span class="cat-badge">{{ game.category }}</span>
+            </div>
+        </div>
+        <p class="desc">{{ game.description }}</p>
+
+        <div class="stage">
+            <div class="hud">
+                <div class="hud-stat">🏆 Pontuação: <b id="liveScore">0</b></div>
+                <div class="hud-stat">⭐ Seu recorde: <b>{{ best_score }}</b></div>
+            </div>
+
+            {% if game.game_type == 'iframe' %}
+                <iframe class="game-iframe" src="{{ game.code_or_url }}" allowfullscreen></iframe>
+            {% else %}
+                <canvas id="gameCanvas" width="560" height="420"></canvas>
+                <div class="overlay-msg" id="overlayMsg"></div>
+                <div class="controls-row">
+                    <button class="btn btn-primary" id="startBtn">▶ Iniciar / Reiniciar</button>
+                </div>
+                <p class="hint" id="hintText">Use as setas do teclado para jogar.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="box">
+            <h3>🏅 Top 5 Pontuações</h3>
+            {% if top_scores %}
+                {% for score, user in top_scores %}
+                    <div class="rank-item">
+                        <span><span class="rank-pos">#{{ loop.index }}</span>{{ user.username }}</span>
+                        <span class="rank-score">{{ score.score_value }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="empty">Ainda não há pontuações. Seja o primeiro!</p>
+            {% endif %}
+        </div>
+
+        <div class="box">
+            <h3>⭐ Avaliações ({{ review_count }}) — média {{ avg_rating }}/5</h3>
+
+            {% if current_user %}
+            <form method="POST" action="{{ url_for('add_review', game_id=game.id) }}" id="reviewForm">
+                <div class="stars" id="starPicker">
+                    {% for i in range(1,6) %}
+                        <span class="star-input" data-value="{{ i }}">★</span>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="rating" id="ratingValue" value="5">
+                <textarea class="review-input" name="comment" placeholder="Deixe um comentário sobre o jogo (opcional)..."></textarea>
+                <button type="submit" class="btn btn-outline" style="margin-top:10px; width:100%;">Enviar avaliação</button>
+            </form>
+            {% else %}
+                <p class="empty"><a href="{{ url_for('login') }}" style="color:var(--accent)">Faça login</a> para avaliar este jogo.</p>
+            {% endif %}
+
+            <div style="margin-top:14px;">
+                {% for review, user in reviews %}
+                    <div class="review-item">
+                        <div class="rname">{{ user.username }}</div>
+                        <div class="rstars">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</div>
+                        {% if review.comment %}<div class="rtext">{{ review.comment }}</div>{% endif %}
+                    </div>
+                {% else %}
+                    <p class="empty">Nenhuma avaliação ainda.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const IS_LOGGED_IN = {{ 'true' if current_user else 'false' }};
+    const GAME_ID = {{ game.id }};
+    const GAME_CODE = {{ game.code_or_url|tojson }};
+
+    // ---------------- Estrelas de avaliação ----------------
+    const starPicker = document.getElementById('starPicker');
+    if (starPicker) {
+        const stars = starPicker.querySelectorAll('.star-input');
+        const ratingInput = document.getElementById('ratingValue');
+        function paintStars(val) {
+            stars.forEach(s => s.classList.toggle('active', parseInt(s.dataset.value) <= val));
+        }
+        paintStars(5);
+        stars.forEach(s => {
+            s.addEventListener('click', () => {
+                ratingInput.value = s.dataset.value;
+                paintStars(parseInt(s.dataset.value));
+            });
+        });
+    }
+
+    // ---------------- Envio de pontuação ao backend ----------------
+    async function submitScore(finalScore) {
+        if (!IS_LOGGED_IN) return;
+        try {
+            const res = await fetch('/api/score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ game_id: GAME_ID, score_value: finalScore })
+            });
+            const data = await res.json();
+            if (data.ok && data.is_new_record) {
+                showOverlay('🎉 Novo recorde salvo: ' + data.best_score, true);
+            }
+        } catch (e) { console.error('Erro ao salvar pontuação', e); }
+    }
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    const liveScoreEl = document.getElementById('liveScore');
+    const overlay = document.getElementById('overlayMsg');
+    const startBtn = document.getElementById('startBtn');
+    const hintText = document.getElementById('hintText');
+
+    let score = 0;
+    let gameRunning = false;
+    let loopHandle = null;
+
+    function setScore(v) { score = v; if (liveScoreEl) liveScoreEl.textContent = score; }
+
+    function showOverlay(text, autoHide) {
+        if (!overlay) return;
+        overlay.style.display = 'block';
+        overlay.style.left = (canvas.offsetLeft + canvas.width/2 - overlay.offsetWidth/2) + 'px';
+        overlay.style.top = (canvas.offsetTop + canvas.height/2 - 20) + 'px';
+        overlay.textContent = text;
+        if (autoHide) setTimeout(() => { overlay.style.display = 'none'; }, 2200);
+    }
+    function hideOverlay() { if (overlay) overlay.style.display = 'none'; }
+
+    function endGame(message) {
+        gameRunning = false;
+        if (loopHandle) { cancelAnimationFrame(loopHandle); clearInterval(loopHandle); }
+        showOverlay(message + ' — Pontuação: ' + score, false);
+        submitScore(score);
+    }
+
+    /* =========================================================
+       JOGO 1 - SNAKE (Cobrinha)
+    ========================================================= */
+    function initSnake() {
+        hintText.textContent = 'Use as setas do teclado ⬆️⬇️⬅️➡️ para jogar.';
+        const box = 20;
+        const cols = canvas.width / box;
+        const rows = canvas.height / box;
+        let snake, dir, food, tickInterval;
+
+        function reset() {
+            snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
+            dir = { x: 1, y: 0 };
+            placeFood();
+            setScore(0);
+        }
+        function placeFood() {
+            food = { x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows) };
+        }
+        function draw() {
+            ctx.fillStyle = '#05060a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(food.x * box, food.y * box, box - 2, box - 2);
+
+            snake.forEach((s, i) => {
+                ctx.fillStyle = i === 0 ? '#06d6a0' : '#8b5cf6';
+                ctx.fillRect(s.x * box, s.y * box, box - 2, box - 2);
+            });
+        }
+        function tick() {
+            const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+            if (head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows ||
+                snake.some(s => s.x === head.x && s.y === head.y)) {
+                clearInterval(tickInterval);
+                endGame('💀 Game Over');
+                return;
+            }
+            snake.unshift(head);
+            if (head.x === food.x && head.y === food.y) {
+                setScore(score + 10);
+                placeFood();
+            } else {
+                snake.pop();
+            }
+            draw();
+        }
+        function keyHandler(e) {
+            const map = {
+                ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
+                ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }
+            };
+            const nd = map[e.key];
+            if (nd && (nd.x !== -dir.x || nd.y !== -dir.y)) dir = nd;
+        }
+        document.addEventListener('keydown', keyHandler);
+
+        return {
+            start() {
+                reset(); draw(); hideOverlay();
+                gameRunning = true;
+                clearInterval(tickInterval);
+                tickInterval = setInterval(() => { if (gameRunning) tick(); }, 110);
+                loopHandle = tickInterval;
+            }
+        };
+    }
+
+    /* =========================================================
+       JOGO 2 - PONG
+    ========================================================= */
+    function initPong() {
+        hintText.textContent = 'Mova o mouse sobre o jogo (ou use ⬆️⬇️) para controlar a raquete.';
+        const paddleW = 10, paddleH = 80;
+        let playerY, cpuY, ballX, ballY, ballVX, ballVY;
+
+        function reset() {
+            playerY = canvas.height / 2 - paddleH / 2;
+            cpuY = canvas.height / 2 - paddleH / 2;
+            ballX = canvas.width / 2; ballY = canvas.height / 2;
+            ballVX = 4 * (Math.random() > 0.5 ? 1 : -1);
+            ballVY = 3 * (Math.random() > 0.5 ? 1 : -1);
+            setScore(0);
+        }
+        function draw() {
+            ctx.fillStyle = '#05060a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.setLineDash([6, 10]);
+            ctx.strokeStyle = '#2a2e40';
+            ctx.beginPath(); ctx.moveTo(canvas.width/2, 0); ctx.lineTo(canvas.width/2, canvas.height); ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#06d6a0';
+            ctx.fillRect(10, playerY, paddleW, paddleH);
+            ctx.fillStyle = '#8b5cf6';
+            ctx.fillRect(canvas.width - 20, cpuY, paddleW, paddleH);
+
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(ballX, ballY, 7, 0, Math.PI * 2); ctx.fill();
+        }
+        function step() {
+            ballX += ballVX; ballY += ballVY;
+
+            if (ballY <= 0 || ballY >= canvas.height) ballVY *= -1;
+
+            // CPU segue a bola com leve atraso
+            const cpuCenter = cpuY + paddleH / 2;
+            if (cpuCenter < ballY - 10) cpuY += 3.2;
+            else if (cpuCenter > ballY + 10) cpuY -= 3.2;
+            cpuY = Math.max(0, Math.min(canvas.height - paddleH, cpuY));
+
+            // colisão com raquete do jogador
+            if (ballX <= 22 && ballY >= playerY && ballY <= playerY + paddleH && ballVX < 0) {
+                ballVX *= -1.05;
+                setScore(score + 1);
+            }
+            // colisão com raquete da CPU
+            if (ballX >= canvas.width - 22 && ballY >= cpuY && ballY <= cpuY + paddleH && ballVX > 0) {
+                ballVX *= -1.05;
+            }
+
+            if (ballX < 0) { endGame('😵 A bola passou! Fim de jogo'); return; }
+            if (ballX > canvas.width) { ballX = canvas.width/2; ballY = canvas.height/2; ballVX = -4; ballVY = 3; }
+
+            draw();
+            loopHandle = requestAnimationFrame(step);
+        }
+        function mouseHandler(e) {
+            const rect = canvas.getBoundingClientRect();
+            playerY = e.clientY - rect.top - paddleH / 2;
+            playerY = Math.max(0, Math.min(canvas.height - paddleH, playerY));
+        }
+        function keyHandler(e) {
+            if (e.key === 'ArrowUp') playerY = Math.max(0, playerY - 25);
+            if (e.key === 'ArrowDown') playerY = Math.min(canvas.height - paddleH, playerY + 25);
+        }
+        canvas.addEventListener('mousemove', mouseHandler);
+        document.addEventListener('keydown', keyHandler);
+
+        return {
+            start() {
+                reset(); draw(); hideOverlay();
+                gameRunning = true;
+                loopHandle = requestAnimationFrame(step);
+            }
+        };
+    }
+
+    /* =========================================================
+       JOGO 3 - FLAPPY BLOCK
+    ========================================================= */
+    function initFlappy() {
+        hintText.textContent = 'Clique ou pressione ESPAÇO para voar.';
+        const gravity = 0.45, flapPower = -7.5;
+        let birdY, birdV, pipes, frame;
+
+        function reset() {
+            birdY = canvas.height / 2; birdV = 0; pipes = []; frame = 0;
+            setScore(0);
+        }
+        function flap() { birdV = flapPower; }
+        function draw() {
+            ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#06d6a0';
+            pipes.forEach(p => {
+                ctx.fillRect(p.x, 0, 46, p.top);
+                ctx.fillRect(p.x, p.top + p.gap, 46, canvas.height - p.top - p.gap);
+            });
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(70, birdY, 26, 26);
+        }
+        function step() {
+            frame++;
+            birdV += gravity; birdY += birdV;
+
+            if (frame % 95 === 0) {
+                const top = 40 + Math.random() * (canvas.height - 200);
+                pipes.push({ x: canvas.width, top, gap: 150, passed: false });
+            }
+            pipes.forEach(p => { p.x -= 3.2; });
+            pipes = pipes.filter(p => p.x > -50);
+
+            let hit = birdY < 0 || birdY + 26 > canvas.height;
+            pipes.forEach(p => {
+                if (70 + 26 > p.x && 70 < p.x + 46) {
+                    if (birdY < p.top || birdY + 26 > p.top + p.gap) hit = true;
+                }
+                if (!p.passed && p.x + 46 < 70) { p.passed = true; setScore(score + 1); }
+            });
+
+            if (hit) { endGame('💥 Bateu! Fim de jogo'); return; }
+
+            draw();
+            loopHandle = requestAnimationFrame(step);
+        }
+        function inputHandler(e) {
+            if (e.type === 'keydown' && e.code !== 'Space') return;
+            e.preventDefault();
+            if (gameRunning) flap();
+        }
+        canvas.addEventListener('mousedown', inputHandler);
+        document.addEventListener('keydown', inputHandler);
+
+        return {
+            start() {
+                reset(); draw(); hideOverlay();
+                gameRunning = true;
+                loopHandle = requestAnimationFrame(step);
+            }
+        };
+    }
+
+    /* =========================================================
+       JOGO 4 - MEMÓRIA
+    ========================================================= */
+    function initMemory() {
+        hintText.textContent = 'Clique nas cartas para encontrar os pares. Menos tentativas = mais pontos!';
+        const symbols = ['🍎','🍌','🍇','🍉','🍒','🍋','🥝','🍑'];
+        const cols = 4, rows = 4, cardW = canvas.width / cols, cardH = canvas.height / rows;
+        let cards, flipped, matchedCount, attempts, lockBoard;
+
+        function reset() {
+            const deck = [...symbols, ...symbols];
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            cards = deck.map((sym, i) => ({
+                sym, x: (i % cols) * cardW, y: Math.floor(i / cols) * cardH,
+                flipped: false, matched: false
+            }));
+            flipped = []; matchedCount = 0; attempts = 0; lockBoard = false;
+            setScore(0);
+        }
+        function draw() {
+            ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            cards.forEach(c => {
+                ctx.fillStyle = c.matched ? '#16a34a55' : (c.flipped ? '#22263a' : '#8b5cf6');
+                ctx.fillRect(c.x + 4, c.y + 4, cardW - 8, cardH - 8);
+                if (c.flipped || c.matched) {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '32px sans-serif';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(c.sym, c.x + cardW / 2, c.y + cardH / 2);
+                }
+            });
+        }
+        function clickHandler(e) {
+            if (lockBoard || !gameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const card = cards.find(c => mx >= c.x && mx <= c.x + cardW && my >= c.y && my <= c.y + cardH && !c.flipped && !c.matched);
+            if (!card) return;
+
+            card.flipped = true; flipped.push(card); draw();
+
+            if (flipped.length === 2) {
+                attempts++;
+                lockBoard = true;
+                setTimeout(() => {
+                    const [a, b] = flipped;
+                    if (a.sym === b.sym) {
+                        a.matched = true; b.matched = true; matchedCount += 2;
+                    } else {
+                        a.flipped = false; b.flipped = false;
+                    }
+                    flipped = []; lockBoard = false; draw();
+
+                    if (matchedCount === cards.length) {
+                        const finalScore = Math.max(1000 - attempts * 40, 100);
+                        setScore(finalScore);
+                        endGame('🧠 Você encontrou todos os pares!');
+                    }
+                }, 700);
+            }
+        }
+        canvas.addEventListener('click', clickHandler);
+
+        return {
+            start() {
+                reset(); draw(); hideOverlay();
+                gameRunning = true;
+                loopHandle = null;
+            }
+        };
+    }
+
+    // ---------------- Seleção do jogo com base em code_or_url ----------------
+    let currentGame = null;
+    const gameFactories = { snake: initSnake, pong: initPong, flappy: initFlappy, memory: initMemory };
+
+    if (canvas) {
+        const factory = gameFactories[GAME_CODE] || gameFactories['snake'];
+        currentGame = factory();
+
+        startBtn.addEventListener('click', () => currentGame.start());
+        // desenha uma tela inicial parada
+        ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#9598ac'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Clique em "Iniciar" para jogar', canvas.width / 2, canvas.height / 2);
+    }
+</script>
+
+</body>
+</html>

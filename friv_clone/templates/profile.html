@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil de {{ user.username }} - PlayHub</title>
+<style>
+    :root {
+        --bg-dark: #0f1117; --bg-card: #1a1d29; --accent: #8b5cf6; --accent-2: #06d6a0;
+        --text-main: #f1f1f6; --text-muted: #9598ac; --danger: #ef4444; --success: #22c55e;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background: var(--bg-dark); color: var(--text-main); font-family:'Segoe UI',Tahoma,Verdana,sans-serif; }
+    a { text-decoration:none; color:inherit; }
+
+    header {
+        display:flex; align-items:center; justify-content:space-between;
+        padding: 16px 32px; border-bottom: 1px solid #2a2e40; flex-wrap:wrap; gap:10px;
+    }
+    .logo { font-size:22px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent-2));
+        -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .btn { padding:9px 18px; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer; border:none; }
+    .btn-outline { background: transparent; color: var(--text-main); border:1px solid #3a3f57; }
+
+    .wrap { max-width: 900px; margin: 0 auto; padding: 36px 24px 60px; }
+
+    .profile-header {
+        display:flex; align-items:center; gap:24px; flex-wrap:wrap;
+        background: var(--bg-card); border:1px solid #23273a; border-radius:18px; padding: 30px;
+        margin-bottom: 28px;
+    }
+    .profile-header img { width:90px; height:90px; border-radius:50%; border: 3px solid var(--accent); }
+    .profile-header h1 { font-size: 24px; margin-bottom:6px; }
+    .profile-header .meta { color: var(--text-muted); font-size: 14px; }
+
+    .stats-row { display:flex; gap:16px; margin-top:14px; flex-wrap:wrap; }
+    .stat-chip { background:#22263a; padding: 10px 18px; border-radius: 10px; font-size:13px; }
+    .stat-chip b { display:block; font-size:20px; color: var(--accent-2); }
+
+    .box { background: var(--bg-card); border:1px solid #23273a; border-radius:16px; padding: 24px; }
+    .box h2 { font-size:18px; margin-bottom:16px; }
+
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding: 12px 10px; font-size: 14px; }
+    thead th { color: var(--text-muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; border-bottom: 1px solid #23273a; }
+    tbody tr { border-bottom: 1px solid #1f2333; transition: background .15s ease; }
+    tbody tr:hover { background: #1f2333; }
+    .pos { color: var(--accent-2); font-weight:700; }
+    .cat-tag { font-size:11px; font-weight:700; text-transform:uppercase; color: var(--accent-2); background: rgba(6,214,160,.12); padding:3px 9px; border-radius:20px; }
+    .score-val { color: var(--accent); font-weight:800; }
+    .empty { color: var(--text-muted); padding: 30px 0; text-align:center; }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🎮 PlayHub</div>
+    <a href="{{ url_for('index') }}" class="btn btn-outline">← Voltar para os jogos</a>
+</header>
+
+<div class="wrap">
+    <div class="profile-header">
+        <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=8b5cf6&color=fff&size=128" alt="avatar">
+        <div>
+            <h1>{{ user.username }}</h1>
+            <div class="meta">{{ user.email }} · membro desde {{ user.created_at.strftime('%d/%m/%Y') }}</div>
+            <div class="stats-row">
+                <div class="stat-chip"><b>{{ best_per_game|length }}</b>Jogos jogados</div>
+                <div class="stat-chip"><b>{{ total_plays }}</b>Partidas registradas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h2>🏆 Meu ranking por jogo</h2>
+        {% if best_per_game %}
+            <table>
+                <thead>
+                    <tr><th>#</th><th>Jogo</th><th>Categoria</th><th>Melhor pontuação</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in best_per_game %}
+                        <tr>
+                            <td class="pos">#{{ loop.index }}</td>
+                            <td><a href="{{ url_for('game', game_id=row.id) }}">{{ row.title }}</a></td>
+                            <td><span class="cat-tag">{{ row.category }}</span></td>
+                            <td class="score-val">{{ row.best }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty">Você ainda não jogou nenhum jogo. <a href="{{ url_for('index') }}" style="color:var(--accent)">Comece agora!</a></p>
+        {% endif %}
+    </div>
+</div>
+
+</body>
+</html>

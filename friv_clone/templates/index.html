@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlayHub - Jogos Online Grátis</title>
+<style>
+    :root {
+        --bg-dark: #0f1117;
+        --bg-card: #1a1d29;
+        --bg-card-hover: #22263a;
+        --accent: #8b5cf6;
+        --accent-2: #06d6a0;
+        --text-main: #f1f1f6;
+        --text-muted: #9598ac;
+        --danger: #ef4444;
+        --success: #22c55e;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+        background: var(--bg-dark);
+        color: var(--text-main);
+        font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+        min-height: 100vh;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    /* NAVBAR */
+    header {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        padding: 16px 32px;
+        background: linear-gradient(90deg, #14162140, #1a1d2940);
+        border-bottom: 1px solid #2a2e40;
+        position: sticky;
+        top:0;
+        z-index: 50;
+        backdrop-filter: blur(6px);
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .logo {
+        font-size: 26px;
+        font-weight: 800;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        letter-spacing: 1px;
+    }
+    .logo span { font-size: 22px; }
+    nav.menu {
+        display:flex;
+        align-items:center;
+        gap: 14px;
+    }
+    .btn {
+        padding: 9px 18px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor:pointer;
+        border: none;
+        transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--accent); color:#fff; }
+    .btn-outline { background: transparent; color: var(--text-main); border: 1px solid #3a3f57; }
+    .btn-ghost { background: #22263a; color: var(--text-main); }
+    .user-chip {
+        display:flex; align-items:center; gap:8px;
+        padding: 6px 14px 6px 6px;
+        background:#22263a; border-radius: 30px;
+    }
+    .user-chip img { width:30px; height:30px; border-radius:50%; }
+
+    /* HERO / TOOLBAR */
+    .toolbar {
+        padding: 26px 32px 10px;
+        display:flex; flex-direction:column; gap:18px;
+    }
+    .toolbar h1 { font-size: 28px; }
+    .toolbar h1 span { color: var(--accent-2); }
+    .search-row {
+        display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+    }
+    .search-box {
+        flex:1; min-width:220px;
+        display:flex; align-items:center;
+        background:var(--bg-card);
+        border: 1px solid #2a2e40;
+        border-radius: 10px;
+        padding: 10px 14px;
+        gap:8px;
+    }
+    .search-box input {
+        background: transparent; border:none; outline:none;
+        color: var(--text-main); font-size:15px; width:100%;
+    }
+    .search-box svg { flex-shrink:0; opacity:.6; }
+
+    .categories {
+        display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .chip {
+        padding: 8px 16px;
+        border-radius: 20px;
+        background: var(--bg-card);
+        border: 1px solid #2a2e40;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor:pointer;
+        transition: .15s ease;
+    }
+    .chip:hover { color: var(--text-main); }
+    .chip.active {
+        background: var(--accent);
+        color:#fff;
+        border-color: var(--accent);
+    }
+
+    /* GRID */
+    .grid {
+        padding: 20px 32px 60px;
+        display:grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 22px;
+    }
+    .card {
+        background: var(--bg-card);
+        border-radius: 14px;
+        overflow:hidden;
+        cursor:pointer;
+        border: 1px solid #23273a;
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        display:flex; flex-direction:column;
+    }
+    .card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 14px 30px rgba(139,92,246,.25);
+        border-color: var(--accent);
+    }
+    .card .thumb {
+        width:100%; aspect-ratio: 4/3; object-fit: cover;
+        background: #22263a;
+    }
+    .card .info { padding: 14px 16px 16px; display:flex; flex-direction:column; gap:6px; }
+    .card .info h3 { font-size:16px; }
+    .card .tag {
+        align-self:flex-start;
+        font-size: 11px;
+        font-weight:700;
+        text-transform: uppercase;
+        letter-spacing:.5px;
+        color: var(--accent-2);
+        background: rgba(6,214,160,.12);
+        padding: 3px 9px;
+        border-radius: 20px;
+    }
+    .empty-state {
+        grid-column: 1/-1;
+        text-align:center;
+        padding: 60px 10px;
+        color: var(--text-muted);
+    }
+
+    /* FLASH MESSAGES */
+    .flash-wrap {
+        position: fixed; top: 90px; right: 24px; z-index: 100;
+        display:flex; flex-direction:column; gap:10px;
+    }
+    .flash {
+        padding: 12px 18px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight:600;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(0,0,0,.3);
+        animation: slideIn .25s ease;
+    }
+    .flash.success { background: var(--success); }
+    .flash.error { background: var(--danger); }
+    @keyframes slideIn { from { opacity:0; transform: translateX(30px);} to {opacity:1; transform:translateX(0);} }
+
+    footer {
+        text-align:center;
+        padding: 24px;
+        color: var(--text-muted);
+        font-size: 13px;
+        border-top: 1px solid #23273a;
+    }
+
+    @media (max-width: 640px) {
+        header { padding: 14px 16px; }
+        .toolbar, .grid { padding-left:16px; padding-right:16px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="flash-wrap" id="flashWrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+</div>
+
+<header>
+    <div class="logo">🎮 Play<span>Hub</span></div>
+    <nav class="menu">
+        {% if current_user %}
+            <a href="{{ url_for('profile') }}" class="user-chip">
+                <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=8b5cf6&color=fff" alt="avatar">
+                {{ current_user.username }}
+            </a>
+            <a href="{{ url_for('add_game') }}" class="btn btn-ghost">+ Cadastrar Jogo</a>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline">Sair</a>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-outline">Login</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Cadastrar</a>
+        {% endif %}
+    </nav>
+</header>
+
+<section class="toolbar">
+    <h1>Jogue grátis <span>agora mesmo</span> 🚀</h1>
+    <div class="search-row">
+        <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="searchInput" placeholder="Pesquisar jogo por nome...">
+        </div>
+    </div>
+    <div class="categories" id="categoryFilters">
+        <div class="chip active" data-cat="all">Todos</div>
+        {% for cat in categories %}
+            <div class="chip" data-cat="{{ cat }}">{{ cat }}</div>
+        {% endfor %}
+    </div>
+</section>
+
+<main class="grid" id="gameGrid">
+    {% for g in games %}
+        <a href="{{ url_for('game', game_id=g.id) }}" class="card" data-title="{{ g.title|lower }}" data-category="{{ g.category }}">
+            <img class="thumb" src="{{ g.thumbnail_url }}" alt="{{ g.title }}" loading="lazy">
+            <div class="info">
+                <span class="tag">{{ g.category }}</span>
+                <h3>{{ g.title }}</h3>
+            </div>
+        </a>
+    {% else %}
+        <div class="empty-state">Nenhum jogo cadastrado ainda. <a href="{{ url_for('add_game') }}" style="color:var(--accent)">Cadastre o primeiro!</a></div>
+    {% endfor %}
+</main>
+
+<div class="empty-state" id="noResults" style="display:none;">Nenhum jogo encontrado para essa busca 😕</div>
+
+<footer>© {{ current_year }} PlayHub — Plataforma de jogos casuais feita com Flask + HTML5 Canvas</footer>
+
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const chips = document.querySelectorAll('.chip');
+    const cards = document.querySelectorAll('#gameGrid .card');
+    const noResults = document.getElementById('noResults');
+    let activeCategory = 'all';
+
+    function applyFilters() {
+        const term = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const matchesTitle = card.dataset.title.includes(term);
+            const matchesCategory = activeCategory === 'all' || card.dataset.category === activeCategory;
+            const show = matchesTitle && matchesCategory;
+            card.style.display = show ? 'flex' : 'none';
+            if (show) visibleCount++;
+        });
+
+        noResults.style.display = (visibleCount === 0 && cards.length > 0) ? 'block' : 'none';
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+
+    chips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            chips.forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            activeCategory = chip.dataset.cat;
+            applyFilters();
+        });
+    });
+
+    // Auto-esconde mensagens de flash depois de um tempo
+    setTimeout(() => {
+        document.querySelectorAll('.flash').forEach(f => f.style.display = 'none');
+    }, 4000);
+</script>
+
+</body>
+</html>

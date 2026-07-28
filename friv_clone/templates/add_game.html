@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastrar Jogo - PlayHub</title>
+<style>
+    :root {
+        --bg-dark: #0f1117; --bg-card: #1a1d29; --accent: #8b5cf6; --accent-2: #06d6a0;
+        --text-main: #f1f1f6; --text-muted: #9598ac; --danger: #ef4444; --success: #22c55e;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background: var(--bg-dark); color: var(--text-main); font-family:'Segoe UI',Tahoma,Verdana,sans-serif; }
+    a { text-decoration:none; color:inherit; }
+
+    header {
+        display:flex; align-items:center; justify-content:space-between;
+        padding: 16px 32px; border-bottom: 1px solid #2a2e40; flex-wrap:wrap; gap:10px;
+    }
+    .logo { font-size:22px; font-weight:800; background:linear-gradient(90deg,var(--accent),var(--accent-2));
+        -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .btn-outline { padding:9px 18px; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer;
+        background: transparent; color: var(--text-main); border:1px solid #3a3f57; }
+
+    .wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 70px; }
+    .box { background: var(--bg-card); border:1px solid #23273a; border-radius:18px; padding: 34px; }
+    .box h1 { font-size: 24px; margin-bottom: 6px; }
+    .box .sub { color: var(--text-muted); font-size: 14px; margin-bottom: 28px; }
+
+    label { font-size:13px; font-weight:600; color: var(--text-muted); display:block; margin-bottom:6px; }
+    .field { margin-bottom: 20px; }
+    .row-2 { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+    input, select, textarea {
+        width:100%; padding: 12px 14px; border-radius:9px; border:1px solid #2a2e40;
+        background:#0f1117; color: var(--text-main); font-size:14px; outline:none;
+        font-family: inherit; transition: border-color .15s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 90px; }
+    .hint-small { font-size:12px; color: var(--text-muted); margin-top:6px; }
+
+    .btn-submit {
+        width:100%; padding: 14px; border:none; border-radius:10px;
+        background: var(--accent); color:#fff; font-weight:700; font-size:15px;
+        cursor:pointer; margin-top: 10px; transition: transform .15s ease;
+    }
+    .btn-submit:hover { transform: translateY(-2px); }
+
+    .flash { padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600; color:#fff; margin-bottom:18px; }
+    .flash.error { background: var(--danger); }
+    .flash.success { background: var(--success); }
+
+    .code-hint {
+        background:#0f1117; border:1px solid #2a2e40; border-radius:9px; padding: 12px 14px;
+        font-size: 12px; color: var(--text-muted); margin-top: 8px; line-height:1.6;
+    }
+    .code-hint code { color: var(--accent-2); }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🎮 PlayHub</div>
+    <a href="{{ url_for('index') }}" class="btn-outline">← Voltar para os jogos</a>
+</header>
+
+<div class="wrap">
+    <div class="box">
+        <h1>🛠️ Painel do Desenvolvedor</h1>
+        <p class="sub">Cadastre um novo jogo na plataforma.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('add_game') }}">
+            <div class="field">
+                <label for="title">Título do jogo</label>
+                <input type="text" id="title" name="title" placeholder="Ex: Corrida Espacial" required autofocus>
+            </div>
+
+            <div class="field">
+                <label for="description">Descrição</label>
+                <textarea id="description" name="description" placeholder="Uma breve descrição sobre como jogar..."></textarea>
+            </div>
+
+            <div class="row-2">
+                <div class="field">
+                    <label for="category">Categoria</label>
+                    <select id="category" name="category">
+                        <option value="Ação">Ação</option>
+                        <option value="Raciocínio">Raciocínio</option>
+                        <option value="Arcade">Arcade</option>
+                        <option value="Esportes">Esportes</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="game_type">Tipo do jogo</label>
+                    <select id="game_type" name="game_type">
+                        <option value="canvas">Canvas (nativo em JS)</option>
+                        <option value="iframe">Iframe (jogo externo)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="thumbnail_url">URL da imagem de capa</label>
+                <input type="url" id="thumbnail_url" name="thumbnail_url" placeholder="https://exemplo.com/capa.png">
+                <p class="hint-small">Deixe em branco para gerar uma capa automática.</p>
+            </div>
+
+            <div class="field">
+                <label for="code_or_url">Código do jogo / URL</label>
+                <textarea id="code_or_url" name="code_or_url" placeholder="snake, pong, flappy, memory — ou uma URL para tipo iframe"></textarea>
+                <div class="code-hint">
+                    Para jogos <code>canvas</code>, use uma das chaves já implementadas: <code>snake</code>, <code>pong</code>, <code>flappy</code> ou <code>memory</code>.<br>
+                    Para jogos <code>iframe</code>, informe a URL completa do jogo externo (ex: <code>https://exemplo.com/jogo</code>).
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">✅ Cadastrar jogo</button>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

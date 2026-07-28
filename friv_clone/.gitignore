@@ -1,0 +1,23 @@
+# Ambiente virtual
+env/
+venv/
+.venv/
+
+# Variáveis de ambiente / segredos
+.env
+
+# Banco de dados local (SQLite)
+instance/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
